@@ -1,7 +1,7 @@
 name: document_quality_analyser
 description: Offline check of identity document and invoice photos. Classifies them as clear, blurred, partially blurred, unreadable or not a document.
 version: 1.2.0
-publish_to: none
+repository: https://github.com/ma-mobile/document_quality_analyser.git
 
 environment:
   sdk: ^3.13.0

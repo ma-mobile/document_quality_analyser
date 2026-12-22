@@ -6,18 +6,7 @@ Tells whether a photo of an identity document or invoice is `CLEAR`, `BLURRED`, 
 
 ```yaml
 dependencies:
-  document_quality_analyser:
-    path: C:/document_quality_analyser
-```
-
-To share it with a team or CI, push this folder to Git and use:
-
-```yaml
-dependencies:
-  document_quality_analyser:
-    git:
-      url: <your repository url>
-      ref: main
+  document_quality_analyser: ^1.2.0
 ```
 
 You don't need to declare any assets.
