@@ -1,3 +1,7 @@
+## 1.2.1
+
+- Updated the repository link. No code changes.
+
 ## 1.2.0
 
 - `detectDocumentQuality` and `initialize` accept a `documentType`, so one service can use every model.
