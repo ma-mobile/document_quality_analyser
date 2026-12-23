@@ -1,17 +1,17 @@
 # document_quality_analyser
 
-Tells whether a photo of an identity document or invoice is `CLEAR`, `BLURRED`, `PARTIALLY_BLURRED`, `UNREADABLE` or `NOT_DOCUMENT`. Runs fully offline on Android and iOS. The models are bundled. It judges image quality only: no text is read, and nothing is stored or sent.
+Tells whether a photo of an identity document or invoice is `CLEAR`, `BLURRED`, `PARTIALLY_BLURRED`, `UNREADABLE` or `NOT_DOCUMENT`. Also checks whether a photo [works as a profile picture](#check-a-profile-photo). Runs fully offline on Android and iOS. The models are bundled. It judges image quality only: no text is read, and nothing is stored or sent.
 
 ## Install
 
 ```yaml
 dependencies:
-  document_quality_analyser: ^1.2.0
+  document_quality_analyser: ^1.3.0
 ```
 
 You don't need to declare any assets.
 
-Requires Flutter 3.47 or later (checked on 3.47.7 and 3.50.4), Android API 24+ and iOS 15.0+. New Flutter projects already use these minimums. In an older project, check `minSdk` in `android/app/build.gradle.kts` and the iOS deployment target in Xcode.
+Requires Flutter 3.47 or later (this version checked on 3.47.7), Android API 24+ and iOS 15.0+. New Flutter projects already use these minimums. In an older project, check `minSdk` in `android/app/build.gradle.kts` and the iOS deployment target in Xcode.
 
 If your app takes or picks photos on iOS, add `NSCameraUsageDescription` and `NSPhotoLibraryUsageDescription` to `Info.plist`.
 
@@ -65,9 +65,39 @@ DocumentBlurDetectionService(
 );
 ```
 
-## Limitations
+## Check a profile photo
 
-**Both models were trained and tested on synthetic documents only.** Test real photos, with consent, before release.
+```dart
+final service = ProfilePhotoService();
+
+final result = await service.check(imageFile);
+if (result.isSuitable) {
+  // Use the photo
+} else {
+  // Show advice for result.issues.first
+}
+
+service.dispose(); // when finished
+```
+
+| Issue | Meaning |
+|---|---|
+| `noFace` | No face found |
+| `multipleFaces` | More than one prominent face; small background faces are ignored |
+| `faceTooSmall`, `faceCutOff`, `faceOffCenter` | Framing |
+| `faceTilted`, `faceTurned` | Head not level, or turned well away |
+| `tooDark`, `tooBright`, `blurred`, `lowResolution` | Quality of the face area |
+
+The defaults suit a casual avatar. Pass `ProfilePhotoLimits` to change them; `result.measurements` holds the values they are compared with. Failures throw `ProfilePhotoException`.
+
+- The limits were set with edited versions of **one** real portrait. Try them on varied photos of your own users, including different skin tones, ages and head coverings, before you block anyone. Let people continue or ask for a review.
+- It finds faces but does not recognise people, and does not prove that someone is present.
+- It does not detect sunglasses, masks, drawings, photos of screens or ID cards, closed eyes, looking up or down, or offensive content.
+- `faceTurned` is a rough estimate that was not tested on turned faces.
+
+## Limitations of the document models
+
+**Both document models were trained and tested on synthetic documents only.** Test real photos, with consent, before release.
 
 | On unseen synthetic images | Identity | Invoice |
 |---|---|---|
@@ -88,3 +118,7 @@ flutter test
 cd example
 flutter test integration_test -d <device id>
 ```
+
+## Licences
+
+This package is MIT licensed. The bundled face detector, [MediaPipe BlazeFace](https://ai.google.dev/edge/mediapipe/solutions/vision/face_detector) by Google, is licensed under Apache 2.0, as is `flutter_litert`. Flutter adds these licences to your app's licence page.

@@ -1,14 +1,13 @@
 import 'dart:io';
 import 'dart:isolate';
-import 'dart:math' as math;
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_litert/flutter_litert.dart';
 
 import 'document_quality_preprocessor.dart';
 import 'document_type.dart';
+import 'image_decoder.dart';
 
 // Names match the model labels.
 // ignore_for_file: constant_identifier_names
@@ -225,39 +224,15 @@ class DocumentBlurDetectionService {
     Uint8List encoded, [
     DocumentType type = DocumentType.identity,
   ]) async {
-    ui.Codec? codec;
-    ui.Image? image;
     try {
-      final buffer = await ui.ImmutableBuffer.fromUint8List(encoded);
-      codec = await ui.instantiateImageCodecWithSize(
-        buffer,
-        getTargetSize: (w, h) {
-          final s = _maxDecodeEdge / math.max(w, h);
-          return s >= 1
-              ? const ui.TargetImageSize()
-              : ui.TargetImageSize(
-                  width: math.max(1, (w * s).round()),
-                  height: math.max(1, (h * s).round()),
-                );
-        },
+      final (:rgba, :width, :height) = await decodeRgba(
+        encoded,
+        _maxDecodeEdge,
       );
-      image = (await codec.getNextFrame()).image;
-      final w = image.width, h = image.height;
-      final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-      if (data == null) {
-        throw const DocumentQualityException('Could not decode the image');
-      }
-      final pixels = TransferableTypedData.fromList([
-        data.buffer.asUint8List(),
-      ]);
-      return await _mosaicInIsolate(pixels, w, h, type);
-    } on DocumentQualityException {
-      rethrow;
+      final pixels = TransferableTypedData.fromList([rgba]);
+      return await _mosaicInIsolate(pixels, width, height, type);
     } catch (e) {
       throw DocumentQualityException('Unsupported or corrupt image', e);
-    } finally {
-      image?.dispose();
-      codec?.dispose();
     }
   }
 

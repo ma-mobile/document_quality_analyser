@@ -1,6 +1,6 @@
 name: document_quality_analyser
-description: Offline check of identity document and invoice photos. Classifies them as clear, blurred, partially blurred, unreadable or not a document.
-version: 1.2.1
+description: Offline photo checks for Android and iOS. Finds blurred or unreadable identity documents and invoices, and unsuitable profile photos.
+version: 1.3.0
 repository: https://github.com/ma-mobile/document_quality_analyser
 
 environment:
@@ -25,4 +25,5 @@ flutter:
   assets:
     - assets/document_quality.tflite
     - assets/invoice_quality.tflite
+    - assets/face_detector.tflite
     - assets/labels.txt

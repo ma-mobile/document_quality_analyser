@@ -83,4 +83,25 @@ void main() {
       await dir.delete(recursive: true);
     }
   });
+
+  // No photo of a person is shipped, so this covers the model and the
+  // no-face path. Try real profile photos in the example app.
+  testWidgets('profile check finds no face on an invoice', (tester) async {
+    final service = ProfilePhotoService();
+    final dir = await Directory.systemTemp.createTemp('docq');
+    try {
+      final data = await rootBundle.load('assets/samples/invoice/CLEAR.jpg');
+      final file = File('${dir.path}/a.jpg');
+      await file.writeAsBytes(data.buffer.asUint8List());
+      expect((await service.check(file)).issues, [ProfilePhotoIssue.noFace]);
+      await file.writeAsString('not an image');
+      await expectLater(
+        service.check(file),
+        throwsA(isA<ProfilePhotoException>()),
+      );
+    } finally {
+      service.dispose();
+      await dir.delete(recursive: true);
+    }
+  });
 }

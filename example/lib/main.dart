@@ -14,9 +14,13 @@ class DocumentCheckPage extends StatefulWidget {
 
 class _DocumentCheckPageState extends State<DocumentCheckPage> {
   final _service = DocumentBlurDetectionService();
-  var _type = DocumentType.identity;
+  final _profileService = ProfilePhotoService();
+
+  /// Null checks a profile photo.
+  DocumentType? _type = DocumentType.identity;
   File? _image;
   DocumentQualityResult? _result;
+  ProfilePhotoResult? _profile;
   String? _error;
   bool _busy = false;
 
@@ -28,20 +32,39 @@ class _DocumentCheckPageState extends State<DocumentCheckPage> {
     DocumentQuality.NOT_DOCUMENT: 'This is not the expected document.',
   };
 
+  static const _profileAdvice = {
+    ProfilePhotoIssue.noFace: 'No face found.',
+    ProfilePhotoIssue.multipleFaces: 'Only one person should be in the photo.',
+    ProfilePhotoIssue.faceTooSmall: 'Move closer.',
+    ProfilePhotoIssue.faceCutOff: 'Keep your whole face in the photo.',
+    ProfilePhotoIssue.faceOffCenter: 'Centre your face.',
+    ProfilePhotoIssue.faceTilted: 'Hold your head level.',
+    ProfilePhotoIssue.faceTurned: 'Face the camera.',
+    ProfilePhotoIssue.tooDark: 'Too dark. Add light.',
+    ProfilePhotoIssue.tooBright: 'Too bright. Avoid direct light.',
+    ProfilePhotoIssue.blurred: 'Blurred. Hold steady.',
+    ProfilePhotoIssue.lowResolution: 'Use a larger photo.',
+  };
+
   Future<void> _check(ImageSource source) async {
     setState(() => _busy = true);
     try {
       final picked = await ImagePicker().pickImage(source: source);
       if (picked == null) return;
       final file = File(picked.path);
-      final result = await _service.detectDocumentQuality(
-        file,
-        documentType: _type,
-      );
+      final type = _type;
+      DocumentQualityResult? result;
+      ProfilePhotoResult? profile;
+      if (type == null) {
+        profile = await _profileService.check(file);
+      } else {
+        result = await _service.detectDocumentQuality(file, documentType: type);
+      }
       if (!mounted) return;
       setState(() {
         _image = file;
         _result = result;
+        _profile = profile;
         _error = null;
       });
     } catch (e) {
@@ -54,21 +77,23 @@ class _DocumentCheckPageState extends State<DocumentCheckPage> {
   @override
   void dispose() {
     _service.dispose();
+    _profileService.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final r = _result;
+    final r = _result, p = _profile;
     return Scaffold(
       appBar: AppBar(title: const Text('Document quality')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          SegmentedButton<DocumentType>(
+          SegmentedButton<DocumentType?>(
             segments: [
               for (final t in DocumentType.values)
                 ButtonSegment(value: t, label: Text(t.name)),
+              const ButtonSegment(value: null, label: Text('profile')),
             ],
             selected: {_type},
             onSelectionChanged: _busy
@@ -77,6 +102,7 @@ class _DocumentCheckPageState extends State<DocumentCheckPage> {
                     _type = s.first;
                     _image = null;
                     _result = null;
+                    _profile = null;
                   }),
           ),
           if (_busy) const LinearProgressIndicator(),
@@ -87,6 +113,13 @@ class _DocumentCheckPageState extends State<DocumentCheckPage> {
             Text(_advice[r.quality]!),
             for (final s in r.scores.entries)
               Text('${s.key.name}: ${(s.value * 100).toStringAsFixed(1)}%'),
+          ],
+          if (p != null) ...[
+            Text(
+              p.isSuitable ? 'Suitable' : 'Not suitable',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            for (final i in p.issues) Text(_profileAdvice[i]!),
           ],
           const SizedBox(height: 16),
           FilledButton(
